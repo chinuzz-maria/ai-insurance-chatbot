@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Vehicle Insurance Chatbot</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+        }
+        .chat-container {
+            width: 720px;
+            height: 88vh;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 8px 40px rgba(0,0,0,0.2);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        .chat-header {
+            background: linear-gradient(135deg, #1a73e8, #0d47a1);
+            color: white;
+            padding: 18px 24px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .chat-header .avatar {
+            width: 42px; height: 42px;
+            background: rgba(255,255,255,0.2);
+            border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 20px;
+        }
+        .chat-header h1 { font-size: 18px; font-weight: 600; }
+        .chat-header p { font-size: 12px; opacity: 0.8; margin-top: 2px; }
+        .online-dot {
+            width: 8px; height: 8px;
+            background: #4caf50;
+            border-radius: 50%;
+            display: inline-block;
+            margin-right: 4px;
+        }
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            background: #f8f9fc;
+        }
+        .message-row {
+            display: flex;
+            gap: 8px;
+            align-items: flex-end;
+        }
+        .message-row.user { flex-direction: row-reverse; }
+        .bot-icon {
+            width: 28px; height: 28px;
+            background: #1a73e8;
+            border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 13px;
+            flex-shrink: 0;
+        }
+        .message {
+            max-width: 72%;
+            padding: 12px 16px;
+            border-radius: 16px;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+        .message.bot {
+            background: white;
+            color: #333;
+            border-bottom-left-radius: 4px;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+        }
+        .message.user {
+            background: linear-gradient(135deg, #1a73e8, #1557b0);
+            color: white;
+            border-bottom-right-radius: 4px;
+        }
+        .message.loading {
+            background: white;
+            color: #999;
+            font-style: italic;
+        }
+        .widget-container {
+            max-width: 90%;
+            align-self: flex-start;
+        }
+        .policy-cards { display: flex; flex-direction: column; gap: 10px; margin-top: 4px; }
+        .policy-card {
+            background: white;
+            border: 2px solid #e8eaf6;
+            border-radius: 12px;
+            padding: 14px 16px;
+            cursor: pointer;
+            transition: all 0.2s;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+        }
+        .policy-card:hover { border-color: #1a73e8; box-shadow: 0 4px 12px rgba(26,115,232,0.15); }
+        .policy-card .policy-name { font-weight: 600; color: #1a73e8; font-size: 15px; }
+        .policy-card .policy-price { font-size: 20px; font-weight: 700; color: #333; margin: 4px 0; }
+        .policy-card .policy-price span { font-size: 13px; color: #888; font-weight: 400; }
+        .policy-card .policy-features { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+        .feature-tag {
+            background: #e8f0fe; color: #1a73e8;
+            font-size: 11px; padding: 3px 8px;
+            border-radius: 20px; font-weight: 500;
+        }
+        .select-btn {
+            margin-top: 10px;
+            background: #1a73e8; color: white;
+            border: none; padding: 8px 18px;
+            border-radius: 20px; cursor: pointer;
+            font-size: 13px; font-weight: 500;
+            transition: background 0.2s;
+        }
+        .select-btn:hover { background: #1557b0; }
+        .confirmed-card {
+            background: white;
+            border: 2px solid #4caf50;
+            border-radius: 12px;
+            padding: 16px 20px;
+            box-shadow: 0 2px 8px rgba(76,175,80,0.15);
+        }
+        .confirmed-card .confirmed-header {
+            display: flex; align-items: center; gap: 8px;
+            font-weight: 700; color: #2e7d32; font-size: 15px; margin-bottom: 12px;
+        }
+        .confirmed-card .policy-number-badge {
+            background: #e8f5e9; color: #2e7d32;
+            font-size: 18px; font-weight: 700;
+            padding: 8px 16px; border-radius: 8px;
+            letter-spacing: 1px; margin-bottom: 10px;
+            display: inline-block;
+        }
+        .detail-row { font-size: 13px; color: #555; margin: 4px 0; }
+        .detail-row span { font-weight: 600; color: #333; }
+        .claim-card {
+            background: white;
+            border: 2px solid #ff9800;
+            border-radius: 12px;
+            padding: 16px 20px;
+            box-shadow: 0 2px 8px rgba(255,152,0,0.15);
+        }
+        .claim-card .claim-header {
+            display: flex; align-items: center; gap: 8px;
+            font-weight: 700; color: #e65100; font-size: 15px; margin-bottom: 12px;
+        }
+        .claim-card .claim-number-badge {
+            background: #fff3e0; color: #e65100;
+            font-size: 18px; font-weight: 700;
+            padding: 8px 16px; border-radius: 8px;
+            letter-spacing: 1px; margin-bottom: 10px;
+            display: inline-block;
+        }
+        .status-card {
+            background: white;
+            border-radius: 12px;
+            padding: 16px 20px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            border: 2px solid #e0e0e0;
+        }
+        .status-badge {
+            display: inline-block;
+            padding: 4px 14px; border-radius: 20px;
+            font-size: 13px; font-weight: 600;
+            margin-bottom: 10px;
+        }
+        .status-Submitted { background: #e3f2fd; color: #1565c0; border: 2px solid #1565c0; }
+        .status-Approved { background: #e8f5e9; color: #2e7d32; border: 2px solid #2e7d32; }
+        .status-Declined { background: #ffebee; color: #c62828; border: 2px solid #c62828; }
+        .status-Completed { background: #f3e5f5; color: #6a1b9a; border: 2px solid #6a1b9a; }
+        .widget-label { font-size: 12px; color: #888; margin-bottom: 6px; font-weight: 500; }
+        .chat-input {
+            padding: 14px 16px;
+            border-top: 1px solid #eee;
+            display: flex;
+            gap: 10px;
+            background: white;
+            align-items: center;
+        }
+        .chat-input input {
+            flex: 1;
+            padding: 12px 18px;
+            border: 1.5px solid #ddd;
+            border-radius: 24px;
+            font-size: 14px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+        .chat-input input:focus { border-color: #1a73e8; }
+        .chat-input button {
+            background: linear-gradient(135deg, #1a73e8, #1557b0);
+            color: white;
+            border: none;
+            padding: 12px 22px;
+            border-radius: 24px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: opacity 0.2s;
+        }
+        .chat-input button:hover { opacity: 0.9; }
+        .chat-input button:disabled { background: #ccc; cursor: not-allowed; }
+        .mic-btn {
+            width: 46px; height: 46px;
+            border-radius: 50%;
+            border: none;
+            background: #f0f0f0;
+            cursor: pointer;
+            font-size: 20px;
+            display: flex; align-items: center; justify-content: center;
+            transition: all 0.2s;
+            flex-shrink: 0;
+        }
+        .mic-btn:hover { background: #e0e0e0; }
+        .mic-btn.recording {
+            background: #ff4444;
+            animation: pulse 1s infinite;
+        }
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(255,68,68,0.4); }
+            70% { box-shadow: 0 0 0 10px rgba(255,68,68,0); }
+            100% { box-shadow: 0 0 0 0 rgba(255,68,68,0); }
+        }
+        .chat-messages::-webkit-scrollbar { width: 4px; }
+        .chat-messages::-webkit-scrollbar-thumb { background: #ddd; border-radius: 4px; }
+    </style>
+</head>
+<body>
+<div class="chat-container">
+    <div class="chat-header">
+        <div class="avatar">🚗</div>
+        <div>
+            <h1>AI Vehicle Insurance Assistant</h1>
+            <p><span class="online-dot"></span>Online · Apply, Claim, Track</p>
+        </div>
+    </div>
+    <div class="chat-messages" id="chatMessages">
+        <div class="message-row">
+            <div class="bot-icon">🤖</div>
+            <div class="message bot">
+                👋 Hello! I'm your AI vehicle insurance assistant.<br><br>
+                I can help you with:<br>
+                🛡️ <b>Apply for insurance</b> — get coverage for your vehicle<br>
+                📋 <b>Submit a claim</b> — report an accident or incident<br>
+                🔍 <b>Check claim status</b> — track your existing claim<br><br>
+                You can type or use the 🎤 mic button to speak!
+            </div>
+        </div>
+    </div>
+    <div class="chat-input">
+        <button class="mic-btn" id="micBtn" onclick="toggleVoice()" title="Click to speak">🎤</button>
+        <input type="text" id="messageInput" placeholder="Type or click 🎤 to speak..." onkeypress="handleKeyPress(event)" />
+        <button id="sendButton" onclick="sendMessage()">Send ➤</button>
+    </div>
+</div>
+
+<script>
+    let chatHistory = [];
+    let recognition = null;
+    let isRecording = false;
+
+    function setupSpeechRecognition() {
+        if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
+            document.getElementById('micBtn').style.display = 'none';
+            return;
+        }
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        recognition = new SpeechRecognition();
+        recognition.continuous = false;
+        recognition.interimResults = false;
+        recognition.lang = 'en-US';
+
+        recognition.onresult = (event) => {
+            const transcript = event.results[0][0].transcript;
+            document.getElementById('messageInput').value = transcript;
+            stopRecording();
+            sendMessage();
+        };
+
+        recognition.onerror = () => stopRecording();
+        recognition.onend = () => stopRecording();
+    }
+
+    function toggleVoice() {
+        if (isRecording) stopRecording();
+        else startRecording();
+    }
+
+    function startRecording() {
+        if (!recognition) return;
+        window.speechSynthesis.cancel();
+        isRecording = true;
+        document.getElementById('micBtn').classList.add('recording');
+        document.getElementById('micBtn').textContent = '⏹';
+        recognition.start();
+    }
+
+    function stopRecording() {
+        isRecording = false;
+        document.getElementById('micBtn').classList.remove('recording');
+        document.getElementById('micBtn').textContent = '🎤';
+        if (recognition) { try { recognition.stop(); } catch(e) {} }
+    }
+
+    function speakText(text) {
+        if (!window.speechSynthesis) return;
+        const cleanText = text.replace(/<[^>]*>/g, '').replace(/[🎤🤖👋🛡️📋🔍✅]/g, '');
+        window.speechSynthesis.cancel();
+        const utterance = new SpeechSynthesisUtterance(cleanText);
+        utterance.rate = 1.0;
+        utterance.pitch = 1.0;
+        utterance.volume = 1.0;
+        const voices = window.speechSynthesis.getVoices();
+        const preferredVoice = voices.find(v => v.name.includes('Google') && v.lang === 'en-US')
+            || voices.find(v => v.lang === 'en-US') || voices[0];
+        if (preferredVoice) utterance.voice = preferredVoice;
+        window.speechSynthesis.speak(utterance);
+    }
+
+    function formatText(text) {
+        // Convert markdown tables to HTML
+        if (text.includes('|')) {
+            const lines = text.split('\n');
+            let result = [];
+            let inTable = false;
+            let isFirstRow = true;
+
+            for (let line of lines) {
+                if (line.trim().startsWith('|') && line.trim().endsWith('|')) {
+                    if (!inTable) {
+                        result.push('<table style="border-collapse:collapse;width:100%;margin:8px 0;font-size:13px">');
+                        inTable = true;
+                        isFirstRow = true;
+                    }
+                    if (line.includes('---')) continue;
+                    const cells = line.split('|').filter(c => c.trim());
+                    if (isFirstRow) {
+                        result.push('<tr>' + cells.map(c =>
+                            `<th style="background:#1a73e8;color:white;padding:8px;text-align:left">${c.trim().replace(/\*\*(.*?)\*\*/g, '$1')}</th>`
+                        ).join('') + '</tr>');
+                        isFirstRow = false;
+                    } else {
+                        result.push('<tr>' + cells.map(c =>
+                            `<td style="padding:8px;border-bottom:1px solid #eee">${c.trim().replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')}</td>`
+                        ).join('') + '</tr>');
+                    }
+                } else {
+                    if (inTable) {
+                        result.push('</table>');
+                        inTable = false;
+                        isFirstRow = true;
+                    }
+                    result.push(line);
+                }
+            }
+            if (inTable) result.push('</table>');
+            text = result.join('\n');
+        }
+
+        return text
+            .replace(/###\s*\*\*(.*?)\*\*/g, '<strong style="color:#1a73e8;display:block;margin-top:8px">$1</strong>')
+            .replace(/###\s*(.*?)(\n|$)/g, '<strong style="color:#1a73e8;display:block;margin-top:8px">$1</strong>')
+            .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+            .replace(/\*(.*?)\*/g, '<em>$1</em>')
+            .replace(/^(\d+\.)\s/gm, '<br><span style="color:#1a73e8;font-weight:600">$1</span> ')
+            .replace(/^-\s/gm, '<br>• ')
+            .replace(/\n/g, '<br>');
+    }
+
+    async function sendMessage() {
+        const input = document.getElementById('messageInput');
+        const message = input.value.trim();
+        if (!message) return;
+
+        appendMessage(message, 'user');
+        input.value = '';
+
+        const button = document.getElementById('sendButton');
+        button.disabled = true;
+        const loadingRow = appendMessage('Thinking...', 'loading');
+
+        try {
+            const response = await fetch('http://127.0.0.1:8001/chat', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ message, history: chatHistory })
+            });
+
+            const data = await response.json();
+            loadingRow.remove();
+
+            if (data.response) {
+                appendMessage(data.response, 'bot');
+                speakText(data.response);
+            }
+            if (data.widgets && data.widgets.length > 0) {
+                data.widgets.forEach(w => renderWidget(w));
+            }
+
+            chatHistory.push(
+                { role: "human", content: message },
+                { role: "assistant", content: data.response }
+            );
+        } catch (e) {
+            loadingRow.remove();
+            appendMessage('Sorry, something went wrong. Please try again.', 'bot');
+        }
+
+        button.disabled = false;
+        input.focus();
+    }
+
+    function appendMessage(text, type) {
+        const messagesDiv = document.getElementById('chatMessages');
+        const row = document.createElement('div');
+        row.className = `message-row ${type === 'user' ? 'user' : ''}`;
+
+        if (type !== 'user') {
+            const icon = document.createElement('div');
+            icon.className = 'bot-icon';
+            icon.textContent = '🤖';
+            row.appendChild(icon);
+        }
+
+        const msg = document.createElement('div');
+        msg.className = `message ${type}`;
+        msg.innerHTML = formatText(text);
+        row.appendChild(msg);
+
+        messagesDiv.appendChild(row);
+        messagesDiv.scrollTop = messagesDiv.scrollHeight;
+        return row;
+    }
+
+    function renderWidget(widget) {
+        const messagesDiv = document.getElementById('chatMessages');
+        const container = document.createElement('div');
+        container.className = 'widget-container';
+
+        if (widget.widget_type === 'POLICY_LIST') {
+            const label = document.createElement('div');
+            label.className = 'widget-label';
+            label.textContent = '📋 Available Policies — Click to select';
+            container.appendChild(label);
+
+            const cards = document.createElement('div');
+            cards.className = 'policy-cards';
+
+            widget.policies.forEach(policy => {
+                const card = document.createElement('div');
+                card.className = 'policy-card';
+                card.innerHTML = `
+                    <div class="policy-name">${policy.name}</div>
+                    <div class="policy-price">AED ${policy.price} <span>/ year</span></div>
+                    <div class="policy-features">
+                        ${policy.features.map(f => `<span class="feature-tag">✓ ${f}</span>`).join('')}
+                    </div>
+                    <button class="select-btn" onclick="selectPolicy('${policy.name}', ${widget.application_id})">
+                        Select This Plan →
+                    </button>
+                `;
+                cards.appendChild(card);
+            });
+            container.appendChild(cards);
+        }
+
+        else if (widget.widget_type === 'POLICY_CONFIRMED') {
+            container.innerHTML = `
+                <div class="confirmed-card">
+                    <div class="confirmed-header">✅ Policy Successfully Issued!</div>
+                    <div class="policy-number-badge">🔑 ${widget.policy_number}</div>
+                    <div class="detail-row">Status: <span style="color:#2e7d32">● Active</span></div>
+                </div>`;
+        }
+
+        else if (widget.widget_type === 'CLAIM_CONFIRMED') {
+            container.innerHTML = `
+                <div class="claim-card">
+                    <div class="claim-header">📋 Claim Successfully Submitted!</div>
+                    <div class="claim-number-badge">🔖 ${widget.claim_number}</div>
+                    <div class="detail-row">Policy: <span>${widget.policy_number}</span></div>
+                    <div class="detail-row">Status: <span style="color:#e65100">● ${widget.status}</span></div>
+                </div>`;
+        }
+
+        else if (widget.widget_type === 'CLAIM_STATUS') {
+            const statusClass = `status-${widget.status}`;
+            container.innerHTML = `
+                <div class="status-card">
+                    <div style="font-weight:700;margin-bottom:8px;">🔍 Claim Status</div>
+                    <div class="status-badge ${statusClass}">${widget.status}</div>
+                    <div class="detail-row">Claim #: <span>${widget.claim_number}</span></div>
+                    <div class="detail-row">Policy: <span>${widget.policy_number}</span></div>
+                </div>`;
+        }
+
+        messagesDiv.appendChild(container);
+        messagesDiv.scrollTop = messagesDiv.scrollHeight;
+    }
+
+    function selectPolicy(policyName, applicationId) {
+        const input = document.getElementById('messageInput');
+        input.value = `I'd like to select the "${policyName}" plan`;
+        sendMessage();
+    }
+
+    function handleKeyPress(event) {
+        if (event.key === 'Enter') sendMessage();
+    }
+
+    setupSpeechRecognition();
+    window.speechSynthesis.onvoiceschanged = () => {};
+</script>
+</body>
+</html>
